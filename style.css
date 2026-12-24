@@ -102,3 +102,24 @@
 /* Compact navigation release: four destinations; all extra tools are local to their section. */
 @media(max-width:800px){.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.bottom-nav button{font-size:.73rem;min-width:0;padding-inline:3px}.bottom-nav button span{font-size:1.28rem}.filter-tools{row-gap:6px}.filter-tools .quiet{min-height:42px}.archive-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.archive-tabs button{min-width:0;white-space:normal;overflow-wrap:anywhere}.subpage{padding-bottom:calc(100px + var(--safe))}}
 .archive-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}.subsection-back{padding-left:0;margin:0 0 8px}.filter-tools em{font-style:normal;color:var(--accent)}.panel #homeScreenAdd{margin-top:8px}.panel button[data-page]{margin-top:7px}
+
+/* Gesture-driven cards. Horizontal displacement is 1:1, vertical pan remains native. */
+html,body{overflow-x:clip}
+#reviewPage .review-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#reviewPage .review-tabs button{min-height:50px}
+.swipe-stack,#mrStack{isolation:isolate;position:relative;overflow:visible}
+#mrStack:has(.mcard)::before{content:"";position:absolute;inset:9px 9px 0;border-radius:21px;background:#17262f;border:1px solid #34443e;z-index:-1;transform:translateY(5px)}
+.swipe-card,.mr .mcard{touch-action:pan-y;user-select:none;transform-origin:50% 65%;will-change:transform,opacity;transition:none}
+.swipe-card.gesture-dragging,.mr .mcard.gesture-dragging{transition:none!important;cursor:grabbing}
+.swipe-card.gesture-return,.mr .mcard.gesture-return{transition:transform .20s cubic-bezier(.16,1,.3,1)!important}
+.swipe-card.gesture-flight,.mr .mcard.gesture-flight{transition:transform .21s cubic-bezier(.36,.08,.4,1),opacity .21s ease!important;pointer-events:none}
+.swipe-stamp,.mr .mstamp{pointer-events:none!important;opacity:0!important;position:absolute;left:12%;right:12%;top:24%;transform:rotate(-8deg)!important;text-align:center;border:3px solid currentColor;border-radius:12px;background:#101615ee;font:900 clamp(1.1rem,5vw,1.65rem)/1.2 system-ui;padding:11px;z-index:5;white-space:nowrap}
+.swipe-stamp.gesture-visible,.mr .mstamp.gesture-visible{opacity:var(--swipe-progress,1)!important}
+.swipe-stamp.decline,.mr .mstamp.decline{color:#ff9da7;transform:rotate(8deg)!important}
+.swipe-stamp.accept,.mr .mstamp.accept{color:#adffd1}
+.swipe-card.gesture-dragging:has(.decline),.mr .mcard.gesture-dragging:has(.decline){border-color:#c87581;box-shadow:0 16px 48px #fa38542c}
+.swipe-card.gesture-dragging:has(.accept),.mr .mcard.gesture-dragging:has(.accept){border-color:#6dcb9e;box-shadow:0 16px 48px #4fda972b}
+.gesture-hint{font-size:.75rem;color:#9caaa9;display:flex;justify-content:space-between;align-items:center;margin:7px 3px;gap:8px}
+.gesture-hint .no{color:#ff9ba5}.gesture-hint .yes{color:#a5f8ca}
+#reviewNoFit{font-size:.78rem;min-height:42px}
+@media(prefers-reduced-motion:reduce){.gesture-flight,.gesture-return{transition:none!important}}

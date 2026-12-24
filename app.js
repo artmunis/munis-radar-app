@@ -66,11 +66,11 @@ function mountBotDeck(root,ready,remote=null){
      if(!ready()||epoch!==mark)return;
      const [rows,checked]=unpack(result.items);
      if(!live){g('Source').value='all';g('Status').value='todo'}
-     cards=rows;votes=checked;moves=[];live=true;needReload=false;
+     cards=rows;votes=checked;moves=moves.filter(m=>rows.some(c=>c.id===m.id&&c.rev===m.afterRev));live=true;needReload=false;
      botName=result.botName||'';
-     g('Msg').textContent=result.expired?'Снимок старше суток. Запусти обмен на ПК.':!result.updated?'Пока нет снимка. Запусти обмен на ПК.':'ПК · '+new Date(result.updated*1000).toLocaleString('ru-RU')+' · '+cards.length+' из разрешённых каналов';
+     g('Msg').textContent=result.expired?'Нет свежего обмена. Монитор может быть недоступен.':!result.updated?'Монитор ещё не прислал очередь.':'Облако · '+new Date(result.updated*1000).toLocaleString('ru-RU')+' · '+cards.length+' из разрешённых каналов';
      render();
-   }catch(e){if(ready()&&epoch===mark)g('Msg').textContent=e.status===403?'Открой через Telegram владельца.':e.status===404||e.status===503?'Подключи очередь на сервере или открой файл.':'Нет связи с очередью. Нажми «Обновить».'}
+   }catch(e){if(ready()&&epoch===mark)g('Msg').textContent=e.status===403?'Доступ разрешён только владельцу.':e.status===404||e.status===503?'Очередь ещё недоступна на сервере.':'Нет связи с очередью. Нажми «Обновить».'}
    finally{if(epoch===mark)freeze(false)}
  }
  async function commit(c,action,undo=null){
@@ -85,9 +85,9 @@ function mountBotDeck(root,ready,remote=null){
      c.rev=r.rev;
      if(undo){
        moves.pop();g('Source').value=undo.src;g('Status').value=undo.st;g('Sort').value=undo.sort;
-     }else{moves.push(last);if(moves.length>100)moves.shift()}
+     }else{moves.push({...last,afterRev:r.rev});if(moves.length>100)moves.shift()}
      if(action==='todo')votes.delete(c.id);else votes.set(c.id,{id:c.id,action,at:new Date().toISOString()});
-     g('Msg').textContent=undo?'Решение отменено':action==='order'?'В «Подходят» · возврат в бот отдельно':actions[action]+' · сохранено';
+     g('Msg').textContent=undo?'Решение отменено':action==='order'?'В «Подходят» · оценка для обучения сохранена':actions[action]+' · сохранено';
      try{window.Telegram?.WebApp?.HapticFeedback?.selectionChanged?.()}catch{}
      render();
    }catch(e){
@@ -119,9 +119,9 @@ function mountBotDeck(root,ready,remote=null){
  }
  function render(){
    if(!ready())return;gesturing=false;
-   g('Live').hidden=!remote;g('Live').disabled=busy;g('Live').textContent=live?'Обновить с ПК':'Загрузить из бота';
+   g('Live').hidden=!remote;g('Live').disabled=busy;g('Live').textContent=live?'Обновить очередь':'Загрузить очередь';
    g('Files').hidden=live;g('Clear').textContent=live?'К файлам':'Закрыть файл';
-   g('Note').textContent=live?'Оценки сохраняются в Radar. Возврат в бот — отдельно, в «Подходят», если подключена кнопка.': 'Локальная оценка. Перед выходом сохрани решения. Свайпы не меняют CRM и обучение.';
+   g('Note').textContent=live?'Оценки сохраняются в Radar и передаются облачному монитору. Отклик не отправляется.': 'Локальная оценка. Перед выходом сохрани решения. Свайпы не меняют CRM и обучение.';
    let src=g('Source').value,sort=g('Sort').value,status=g('Status').value;
    const set=cards.filter(r=>src==='all'||which(r.label)===src);
    let list=set.filter(r=>(votes.get(r.id)?.action||'todo')===status);
@@ -129,28 +129,15 @@ function mountBotDeck(root,ready,remote=null){
    g('Undo').disabled=!moves.length;g('Export').disabled=!cards.some(x=>votes.has(x.id));
    g('Count').replaceChildren(el('span','',list.length+' из '+set.length),el('span','',set.filter(x=>votes.has(x.id)&&votes.get(x.id).action!=='later').length+' проверено'));
    const wrap=g('Stack');wrap.replaceChildren();current=list[0]||null;g('Actions').hidden=!current;
-   if(!current){if(live&&!cards.length){wrap.append(el('div','mempty','В последнем снимке нет отсеянных из разрешённых каналов.'));return}wrap.append(el('div','mempty',!cards.length?'Загрузи из бота или открой архив.':!set.length?'В файле нет таких карточек. Выбери другой раздел.':status==='todo'?'Очередь разобрана. Пропущенные можно открыть отдельно.':'В этой группе пока нет карточек.'));return}
+   if(!current){if(live&&!cards.length){wrap.append(el('div','mempty','В последнем снимке нет отсеянных из разрешённых каналов.'));return}wrap.append(el('div','mempty',!cards.length?'Пока нет новых кандидатов от фильтра.':!set.length?'В файле нет таких карточек. Выбери другой раздел.':status==='todo'?'Очередь разобрана. Пропущенные можно открыть отдельно.':'В этой группе пока нет карточек.'));return}
    const c=current,card=el('article','mcard',''),top=el('div','mhead','');
    top.append(el('span','',names[c.label]+'  ·  №'+(safeCode.test(c.id)?c.id.split('_')[1].slice(1):c.id.split(':')[1])),el('strong','',c.score===null?'—':c.score+'/100'));
    card.append(top,el('small','',c.time?new Date(c.time).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Дата неизвестна'));
    if(c.rule)card.append(el('div','mwhy','Фильтр: '+c.rule));
    card.append(el('div','mbody',c.body));
    const stamp=el('span','mstamp','');card.append(stamp);wrap.append(card);badge(c);
-   let start=null;
-   function reset(){gesturing=false;start=null;card.style.transform='';stamp.textContent=''}
-   card.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;gesturing=true;start=[e.clientX,e.clientY,e.pointerId];try{card.setPointerCapture(e.pointerId)}catch{}};
-   card.onpointermove=e=>{
-     if(!start||e.pointerId!==start[2])return;
-     const x=e.clientX-start[0],y=e.clientY-start[1];
-     if(Math.abs(y)>16&&Math.abs(y)>Math.abs(x)){reset();return}
-     if(Math.abs(x)>8){card.style.transform='translateX('+Math.max(-95,Math.min(95,x*.6))+'px) rotate('+x*.025+'deg)';stamp.textContent=x>0?'ПОДХОДИТ':'НЕ ЗАКАЗ';stamp.style.color=x>0?'#73f2bb':'#ffacbe'}
-   };
-   card.onpointercancel=card.onlostpointercapture=reset;
-   card.onpointerup=e=>{
-     if(!start||e.pointerId!==start[2])return;
-     const dx=e.clientX-start[0],dy=e.clientY-start[1];reset();
-     if(Math.abs(dx)>=70&&Math.abs(dx)>1.35*Math.abs(dy))choose(dx>0?'order':'not_order',c);
-   };
+   window.RadarSwipe.attach(card,stamp,{allowed:()=>ready()&&!busy&&!needReload,busy:v=>{gesturing=v},commit:side=>choose(side==='right'?'order':'not_order',c)});
+
  }
  function choose(action,c=current){
    if(!ready()||busy||!c||c!==current)return;if(needReload){g('Msg').textContent='Сначала нажми «Обновить». Оценки не дублируются.';return}
@@ -212,11 +199,13 @@ function mountBotDeck(root,ready,remote=null){
  });
  document.addEventListener('keydown',e=>{if(root.hidden||!current||!ready()||!root.getClientRects().length||e.repeat||e.target.closest?.('select,input,button,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
    const t={ArrowLeft:'not_order',ArrowRight:'order',ArrowDown:'later'}[e.key];if(t){e.preventDefault();choose(t)}});
- return {clear,render,read,loadLive,localStart};
+ return {clear,render,read,loadLive,localStart,isBusy:()=>busy||gesturing};
 }
 
-const botDeck=mountBotDeck($("mrDeck"),()=>!locked);
-$("mrTab").addEventListener("click",()=>{if(!locked&&!reviewBusy&&!reviewDrag){archiveMode="bot";renderReview();botDeck.render()}});
+const botDeck=mountBotDeck($("mrDeck"),()=>!locked,(path,options)=>call(path,options));
+function openFilterQueue(){if(locked||reviewBusy||reviewDrag||botDeck.isBusy())return;reviewMode="bot";go("review");renderReview();botDeck.render();botDeck.loadLive(false)}
+$("mrTab").addEventListener("click",openFilterQueue);
+$("reviewModeBot").addEventListener("click",openFilterQueue);
 function applySession(j){if(typeof j.token!=="string"||!Number.isFinite(Date.parse(j.expiresAt)))throw Error("Некорректная сессия");session=j.token;expiresAt=Date.parse(j.expiresAt);absoluteExpiry=Date.parse(j.absoluteExpiresAt)||expiresAt}
 async function rawCall(path,{method="GET",body,anonymous=false}={}){
  const headers={};if(!anonymous)headers.Authorization="Bearer "+session;if(body!==undefined)headers["Content-Type"]="application/json";
@@ -275,7 +264,7 @@ function renderProfile(){$("rateUsd").value=data.settings.usd;$("rateEur").value
 function renderAll(){if(locked)return;counts();syncState();renderFeed();renderSources();renderSaved();renderCompare();renderProfile();renderSelection();renderReview()}
 const PAGES=["review","feed","archive","profile","sources","saved","compare"];
 const primaryPage=p=>["saved","compare"].includes(p)?"feed":p==="sources"?"profile":p;
-function go(p,status){if(locked||!PAGES.includes(p)||reviewDrag)return;page=p;if(status){filter.status=status;filter.period=["all","new"].includes(status)?"24":"all";}for(const x of PAGES)$(x+"Page").hidden=x!==p;$$("[data-page]").forEach(b=>{const primary=!!b.closest(".bottom-nav,.side-nav"),active=b.dataset.page===(primary?primaryPage(p):p);b.classList.toggle("active",active);if(primary){if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}});renderAll();try{window.scrollTo(0,0)}catch{}try{if(TG?.isVersionAtLeast?.("6.1")&&TG.BackButton){if(p==="review")TG.BackButton.hide();else TG.BackButton.show()}}catch{}if(p==="profile")checkHomeScreen()}
+function go(p,status){if(locked||!PAGES.includes(p)||reviewDrag||botDeck.isBusy())return;page=p;if(status){filter.status=status;filter.period=["all","new"].includes(status)?"24":"all";}for(const x of PAGES)$(x+"Page").hidden=x!==p;$$("[data-page]").forEach(b=>{const primary=!!b.closest(".bottom-nav,.side-nav"),active=b.dataset.page===(primary?primaryPage(p):p);b.classList.toggle("active",active);if(primary){if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}});renderAll();try{window.scrollTo(0,0)}catch{}try{if(TG?.isVersionAtLeast?.("6.1")&&TG.BackButton){if(p==="review")TG.BackButton.hide();else TG.BackButton.show()}}catch{}if(p==="profile")checkHomeScreen()}
 function backPage(){if($("modal").open)return closeModal();go(page==="sources"?"profile":["saved","compare"].includes(page)?"feed":"review")}
 function modal(title,eyebrow="РАДАР"){const body=$("modalBody");body.replaceChildren();$("modalEyebrow").textContent=eyebrow;body.append(node("h2","",title));if(!$("modal").open)$("modal").showModal();return body}
 function closeModal(){$("modal").close();if(!locked)renderSelection()}
@@ -310,14 +299,14 @@ function reviewSummary(l){
 }
 function swipeDirection(dx,dy){return Math.abs(dx)>=75&&Math.abs(dx)>1.35*Math.abs(dy)?(dx>0?"yes":"no"):null}
 function renderReview(){
- if(locked||reviewDrag||reviewBusy)return;
+ if(locked||reviewDrag||reviewBusy||botDeck.isBusy())return;
  const items=reviewCandidates(data.leads,reviewSkipped,$("reviewSort").value,Date.now(),reviewMode==="maybe"?"maybe":"lead");
  $("reviewQueueCount").textContent=data.counts.recent||0; $("reviewMaybeCount").textContent=data.counts.recentMaybe||0; $("reviewModeMaybe").setAttribute("aria-pressed",String(reviewMode==="maybe")); $("reviewModeNew").setAttribute("aria-pressed",String(reviewMode==="new"));
  $("reviewModeArchived").setAttribute("aria-pressed",String(archiveMode==="archived"));$("reviewModeRejected").setAttribute("aria-pressed",String(archiveMode==="rejected"));$("reviewModeHistory").setAttribute("aria-pressed",String(archiveMode==="history"));
- $("mrTab").setAttribute("aria-pressed",String(archiveMode==="bot"));$("mrDeck").hidden=archiveMode!=="bot";$("reviewExport").hidden=archiveMode==="bot";$("reviewUndo").disabled=!reviewUndoStack.length;
- $("reviewQueue").hidden=false;$("reviewRejected").hidden=!["archived","rejected"].includes(archiveMode);$("reviewHistory").hidden=archiveMode!=="history";if(page==="archive"&&archiveMode==="history")renderHistory();
+ $("mrTab").setAttribute("aria-pressed",String(reviewMode==="bot"));$("reviewModeBot").setAttribute("aria-pressed",String(reviewMode==="bot"));$("mrDeck").hidden=reviewMode!=="bot";$("reviewExport").hidden=false;$("reviewUndo").disabled=!reviewUndoStack.length;$("reviewUndo").hidden=reviewMode==="bot";
+ $("reviewQueue").hidden=reviewMode==="bot";$("reviewRejected").hidden=!["archived","rejected"].includes(archiveMode);$("reviewHistory").hidden=archiveMode!=="history";if(page==="archive"&&archiveMode==="history")renderHistory();
  $("reviewResetSkip").hidden=!reviewSkipped.size;$("reviewLoad").hidden=data.nextOffset===null;$("rejectLoad").hidden=data.nextOffset===null;
- const stack=$("swipeStack");stack.replaceChildren();reviewCurrent=items[0]||null;$("reviewActions").hidden=!reviewCurrent;$("reviewArchive").hidden=!reviewCurrent;
+ if(reviewMode==="bot"&&page==="review"){botDeck.loadLive(false);return}const stack=$("swipeStack");stack.replaceChildren();reviewCurrent=items[0]||null;$("reviewActions").hidden=!reviewCurrent;$("reviewArchive").hidden=!reviewCurrent;$("reviewNoFit").hidden=!reviewCurrent;
  $("reviewProgress").textContent=items.length+" в разборе · последние 24 ч";
  if(!reviewCurrent){stack.append(box("Всё просмотрено",reviewSkipped.size?"Верни пропущенные или дождись новых заказов.":"Новые заказы появятся после синхронизации. Здесь не показываются завершённые и обработанные заявки."));}
  else{
@@ -331,12 +320,8 @@ function renderReview(){
  const text=node("div","swipe-original");const body=node("p","",l.task);text.append(node("div","eyebrow","ТЕКСТ ИЗ ИСТОЧНИКА (ПОЛУЧЕННЫЙ ФРАГМЕНТ)"),body);card.append(text);
  const footer=node("div","swipe-footer");footer.append(link("Оригинал ↗",l.url),btn("Подробнее","secondary",()=>detail(l.id)));card.append(footer);
  const stamp=node("div","swipe-stamp");card.append(stamp);stack.append(card);
- let drag=null;
- const reset=()=>{drag=null;reviewDrag=false;card.style.transform="";stamp.textContent="";stamp.className="swipe-stamp";};
- card.addEventListener("pointerdown",e=>{if(reviewBusy||!e.isPrimary||e.button>0||e.target.closest("button,a"))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};reviewDrag=true});
- card.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>18){reset();return}if(Math.abs(dx)>12){try{card.setPointerCapture(e.pointerId)}catch{}card.style.transform="translateX("+Math.max(-200,Math.min(200,dx))+"px) rotate("+Math.max(-13,Math.min(13,dx/16))+"deg)";stamp.textContent=dx>0?"ПОДХОДИТ":"ОТКЛОНИТЬ";stamp.className="swipe-stamp "+(dx>0?"accept":"decline")}});
- card.addEventListener("pointerup",e=>{if(!drag||e.pointerId!==drag.id)return;const direction=swipeDirection(e.clientX-drag.x,e.clientY-drag.y);reset();if(direction==="yes")reviewDecide(l,"right");if(direction==="no")reviewReject(l)});
- card.addEventListener("pointercancel",reset);card.addEventListener("lostpointercapture",()=>{if(drag)reset()});card.addEventListener("pointerleave",()=>{if(drag&&!card.hasPointerCapture(drag.id))reset()});
+ window.RadarSwipe.attach(card,stamp,{allowed:()=>!locked&&!reviewBusy,busy:v=>{reviewDrag=v},commit:side=>reviewDecide(l,side==="right"?"right":"left",side==="left"?REVIEW_REASONS.falseLead:"")});
+
  }
  const reject=$("rejectedList");reject.replaceChildren();
  const allRejected=data.leads.filter(l=>l.status==="rejected"),archived=allRejected.filter(isArchived);$("archivedCount").textContent=archived.length;$("declinedCount").textContent=allRejected.length-archived.length;$("archiveQueueLabel").textContent=archiveMode==="archived"?"Архив Radar":"Отсеянные";const sorted=allRejected.filter(l=>isArchived(l)===(archiveMode==="archived")).sort((a,b)=>$("rejectSort").value==="score"?(scoreOf(b)??-1)-(scoreOf(a)??-1)||Date.parse(b.crm_updated_at||b.date)-Date.parse(a.crm_updated_at||a.date):$("rejectSort").value==="reason"?String(a.reject_reason).localeCompare(String(b.reject_reason),"ru")||Date.parse(b.date)-Date.parse(a.date):Date.parse(b.crm_updated_at||b.date)-Date.parse(a.crm_updated_at||a.date));
@@ -364,9 +349,9 @@ async function reviewUndo(){
  if(entry.skipped){reviewSkipped.delete(entry.skipped);reviewUndoStack.pop();renderReview();return}
  reviewBusy=true;try{const j=await call("/api/leads/"+encodeURIComponent(entry.id),{method:"PATCH",body:{...entry.before,...reviewGuard(entry.after),mutationId:mutationId(),...(entry.explicit?{feedbackAction:"undo",undoOf:entry.actionId}:{})}});if(locked)return;data.leads=data.leads.map(l=>l.id===entry.id?j.lead:l);reviewUndoStack.pop();await fetchData(false,true,true);toast("Решение отменено")}catch(e){toast(e.message||"Не удалось отменить");if(e.status===409){reviewUndoStack.pop();await fetchData(false,true,true)}}finally{reviewBusy=false;renderAll()}
 }
-$("reviewModeMaybe").addEventListener("click",()=>{reviewMode="maybe";renderReview()});$("reviewModeNew").addEventListener("click",()=>{reviewMode="new";renderReview()});$("reviewModeArchived").addEventListener("click",()=>{archiveMode="archived";renderReview()});$("reviewModeRejected").addEventListener("click",()=>{archiveMode="rejected";renderReview()});$("reviewSort").addEventListener("change",renderReview);$("rejectSort").addEventListener("change",renderReview);
-$("reviewYes").addEventListener("click",()=>reviewDecide(reviewCurrent,"right"));$("reviewNo").addEventListener("click",()=>reviewReject(reviewCurrent));$("reviewSkip").addEventListener("click",()=>reviewDecide(reviewCurrent,"skip"));$("reviewArchive").addEventListener("click",()=>reviewDecide(reviewCurrent,"archive",REVIEW_REASONS.archive));$("reviewUndo").addEventListener("click",reviewUndo);$("reviewResetSkip").addEventListener("click",()=>{reviewSkipped.clear();renderReview()});$("reviewLoad").addEventListener("click",()=>fetchData(true));$("rejectLoad").addEventListener("click",()=>fetchData(true));
-document.addEventListener("keydown",e=>{if(locked||page!=="review"||!["new","maybe"].includes(reviewMode)||$("modal").open||e.repeat||e.target.closest?.("input,textarea,select,button,a"))return;if(e.key==="ArrowRight"){e.preventDefault();reviewDecide(reviewCurrent,"right")}else if(e.key==="ArrowLeft"){e.preventDefault();reviewReject(reviewCurrent)}else if(e.key==="ArrowDown"){e.preventDefault();reviewDecide(reviewCurrent,"skip")}});
+$("reviewModeMaybe").addEventListener("click",()=>{if(!botDeck.isBusy()&&!reviewDrag){reviewMode="maybe";renderReview()}});$("reviewModeNew").addEventListener("click",()=>{if(!botDeck.isBusy()&&!reviewDrag){reviewMode="new";renderReview()}});$("reviewModeArchived").addEventListener("click",()=>{archiveMode="archived";renderReview()});$("reviewModeRejected").addEventListener("click",()=>{archiveMode="rejected";renderReview()});$("reviewSort").addEventListener("change",renderReview);$("rejectSort").addEventListener("change",renderReview);
+$("reviewYes").addEventListener("click",()=>reviewDecide(reviewCurrent,"right"));$("reviewNo").addEventListener("click",()=>reviewDecide(reviewCurrent,"left",REVIEW_REASONS.falseLead));$("reviewNoFit").addEventListener("click",()=>reviewDecide(reviewCurrent,"left",REVIEW_REASONS.notFit));$("reviewSkip").addEventListener("click",()=>reviewDecide(reviewCurrent,"skip"));$("reviewArchive").addEventListener("click",()=>reviewDecide(reviewCurrent,"archive",REVIEW_REASONS.archive));$("reviewUndo").addEventListener("click",reviewUndo);$("reviewResetSkip").addEventListener("click",()=>{reviewSkipped.clear();renderReview()});$("reviewLoad").addEventListener("click",()=>fetchData(true));$("rejectLoad").addEventListener("click",()=>fetchData(true));
+document.addEventListener("keydown",e=>{if(locked||page!=="review"||!["new","maybe"].includes(reviewMode)||$("modal").open||e.repeat||e.target.closest?.("input,textarea,select,button,a"))return;if(e.key==="ArrowRight"){e.preventDefault();reviewDecide(reviewCurrent,"right")}else if(e.key==="ArrowLeft"){e.preventDefault();reviewDecide(reviewCurrent,"left",REVIEW_REASONS.falseLead)}else if(e.key==="ArrowDown"){e.preventDefault();reviewDecide(reviewCurrent,"skip")}});
 async function exportFeedback(){
  if(locked||reviewBusy)return;
  reviewBusy=true;try{let offset=0,records=[],pages=0;
@@ -413,7 +398,8 @@ try{TG?.onEvent?.("homeScreenAdded",()=>homeScreenState("added"));TG?.onEvent?.(
 try{if(TG){TG.ready();TG.expand();if(TG.isVersionAtLeast?.("6.1")){TG.setHeaderColor("#0b1015");TG.setBackgroundColor("#0b1015");TG.BackButton?.onClick(backPage)}}}catch{}
 lock("Открой Radar через свой Telegram-бот. Доступ только для владельца.");if(!checkUrl())lock("API еще не настроен. Укажи адрес Cloudflare Worker в config.js после установки.");else if(TG?.initData)login();else if(cfg.browserLogin)lock("Вход через Telegram доступен внутри приложения. Можно войти также ключом владельца.");let autoTimer=null,autoRunning=false;
 async function autoRefresh(){if(autoRunning)return;autoRunning=true;try{
- if(!locked&&!document.hidden&&!busy&&!reviewBusy&&!reviewDrag&&activeCalls===0&&!$("modal").open){
+ if(!locked&&!document.hidden&&!busy&&!reviewBusy&&!reviewDrag&&!botDeck.isBusy()&&activeCalls===0&&!$("modal").open){
+   if(page==="review"&&reviewMode==="bot")botDeck.loadLive(false);
   const ok=await fetchData(false,false,true);
   autoDelay=ok?60000:Math.min(300000,Math.max(60000,autoDelay*2));
  }
