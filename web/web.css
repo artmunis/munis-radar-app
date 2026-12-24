@@ -6,3 +6,5 @@
 .web-radar #browserSubmit{margin-top:14px;min-height:48px}
 .web-radar .web-install-hint{margin-top:20px;padding:10px;border:1px solid var(--line);border-radius:10px}
 @media (display-mode:standalone){.web-radar .topbar{padding-top:max(11px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}.web-radar .bottom-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
+
+.web-radar #browserLogin .remember-line{display:flex;flex-direction:row;align-items:center;gap:9px;margin-top:14px;line-height:1.45}.web-radar #browserLogin .remember-line input{width:22px;height:22px;min-height:22px;flex-shrink:0;accent-color:var(--accent)}.web-radar #pushDisable,.web-radar #resumeDevice{margin-top:8px}

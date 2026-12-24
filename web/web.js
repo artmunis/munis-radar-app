@@ -1,5 +1,5 @@
 /* Separate web-only adapter. Shared root app.js is intentionally unchanged.
- * No credential or session storage, no service worker, no Telegram SDK. */
+ * No password or access bearer storage, no Telegram SDK. */
 (() => {
   "use strict";
   window.RADAR_CONFIG = {...(window.RADAR_CONFIG || {}), browserLogin: true};
