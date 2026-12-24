@@ -98,3 +98,7 @@
 .mr [hidden]{display:none!important}.mr .mbody{max-height:40dvh}
 
 #reviewSync{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);line-height:1.55}#syncDiagnostics{display:block;line-height:1.5;margin-top:5px}#reviewPage .review-tabs button{white-space:normal;overflow-wrap:anywhere}
+
+/* Compact navigation release: four destinations; all extra tools are local to their section. */
+@media(max-width:800px){.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.bottom-nav button{font-size:.73rem;min-width:0;padding-inline:3px}.bottom-nav button span{font-size:1.28rem}.filter-tools{row-gap:6px}.filter-tools .quiet{min-height:42px}.archive-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.archive-tabs button{min-width:0;white-space:normal;overflow-wrap:anywhere}.subpage{padding-bottom:calc(100px + var(--safe))}}
+.archive-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}.subsection-back{padding-left:0;margin:0 0 8px}.filter-tools em{font-style:normal;color:var(--accent)}.panel #homeScreenAdd{margin-top:8px}.panel button[data-page]{margin-top:7px}
