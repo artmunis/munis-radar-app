@@ -123,3 +123,38 @@ html,body{overflow-x:clip}
 .gesture-hint .no{color:#ff9ba5}.gesture-hint .yes{color:#a5f8ca}
 #reviewNoFit{font-size:.78rem;min-height:42px}
 @media(prefers-reduced-motion:reduce){.gesture-flight,.gesture-return{transition:none!important}}
+
+/* Native iOS touch and more substantial release motion */
+.swipe-card.gesture-flight,.mr .mcard.gesture-flight{transition:transform .34s cubic-bezier(.18,.68,.3,1),opacity .34s cubic-bezier(.45,.02,.9,.8)!important}
+.swipe-card.gesture-dragging,.mr .mcard.gesture-dragging{-webkit-user-select:none;-webkit-touch-callout:none;transition:none!important}
+.swipe-card-top,.swipe-title,.mr .mhead,.mr .mwhy{touch-action:none;-webkit-touch-callout:none}
+.swipe-original p,.mr .mbody{touch-action:pan-y}
+.swipe-stack.gesture-saving::after,#mrStack.gesture-saving::after{content:"Сохранение оценки…";position:absolute;inset:0;display:grid;place-content:center;color:#8ba8a2;font-size:.86rem;font-weight:650;z-index:-1;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.gesture-flight,.gesture-return{transition:none!important}}
+
+/* Dashboard layout — compact decisions, visible status, no additional runtime */
+.quick-workspace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0 13px}
+.quick-workspace button{background:#171f26;border:1px solid #2b3b40;border-radius:10px;min-height:43px;padding:8px 5px;font-size:.72rem;color:#bcd0ca}
+.quick-workspace button span{color:#90fac2;font-weight:800}
+.pending-badge{display:inline-block;min-width:20px;border-radius:999px;padding:3px 5px;background:#25343a;color:#c2d2cf;font-size:.68rem;font-weight:800}
+.pending-badge.has-pending{background:#f6bd72;color:#241808}
+.roster-metrics,.archive-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.roster-metrics>div,.archive-metrics button{display:grid;gap:3px;text-align:center;border:1px solid #34443f;border-radius:13px;background:#17242a;padding:12px 5px;min-height:60px}
+.roster-metrics strong,.archive-metrics strong{font-size:1.35rem;color:#b4f6d5}
+.roster-metrics span,.archive-metrics button{font-size:.67rem;color:#bccdc7}
+.roster-tools,.archive-tools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:12px 0}
+.roster-tools .search,.archive-tools .search{flex:1 1 180px;margin:0}.roster-tools select,.archive-tools select{flex:1 1 100px;min-width:0;font-size:.79rem;padding:10px}
+.roster-card.source-card{align-items:flex-start;gap:10px;padding:13px;border:1px solid #30443c;border-radius:13px;background:#162229;min-height:75px}
+.roster-card.roster-new{border-color:#5b99b9;background:linear-gradient(125deg,#173245,#17272e 70%);box-shadow:inset 3px 0 #7bc8ff}
+.roster-name{min-width:0;flex:1}.roster-name h3{overflow-wrap:anywhere;margin:0 0 4px;font-size:.92rem}.roster-name a.secondary{display:inline-flex;min-height:44px;align-items:center;justify-content:flex-start;text-decoration:none;background:transparent;border:0;color:#92e6ce;padding:2px 0;font-size:.78rem;overflow-wrap:anywhere}
+.new-tag{display:inline-block;background:#22526c;color:#bdeaff;letter-spacing:.1em;font:750 .6rem system-ui;border-radius:6px;padding:4px 6px;margin:2px 5px 4px 0}
+.roster-pill{font-size:.67rem;border-radius:8px;background:#2d3237;padding:5px 7px;max-width:44%;white-space:normal;text-align:center}.roster-pill.is-active{background:#1b4235;color:#a3f8c9}.roster-pill.is-pending{background:#443923;color:#f2cc89}.roster-pill.is-problem{background:#442c32;color:#f8acb6}
+.archive-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-tabs button{min-height:46px}
+.archive-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.archive-metrics button.archive-right,.archive-side.archive-right{color:#a7f8cf;background:#164337;border-color:#35785d}
+.archive-metrics button.archive-left,.archive-side.archive-left{color:#fbb0b8;background:#432b36;border-color:#793d4b}
+.archive-metrics button.archive-review,.archive-side.archive-review{color:#f7d19a;background:#402f1d;border-color:#78603d}
+.archive-metrics button.chosen{outline:2px solid #b4ebdc;outline-offset:2px}
+.archive-result{padding:14px;border:1px solid #33443f;border-radius:13px;background:#17232a;display:grid;gap:7px}
+.archive-result p{white-space:pre-wrap;overflow-wrap:anywhere;color:#d4dfe1;font-size:.84rem}.archive-side{width:max-content;max-width:100%;border:1px solid;border-radius:7px;padding:5px 8px;font-size:.72rem;font-weight:750}
+.swipe-action,.review-foot button,.mr .mactions button,.quick-workspace button,.bottom-nav button{min-height:44px}
+@media(max-width:420px){.quick-workspace button{font-size:.65rem}.roster-metrics strong,.archive-metrics strong{font-size:1.18rem}.roster-card .roster-pill{max-width:43%}.review-top h1{font-size:2.3rem}.review-top p{font-size:.75rem}.review-caveat{font-size:.68rem}}
