@@ -1,0 +1,8 @@
+/* Web-only layout refinements, leave Telegram root style untouched. */
+.web-radar #browserLogin{margin:20px 0 0}
+.web-radar #browserLogin label{display:flex;flex-direction:column;gap:8px;text-align:left}
+.web-radar #browserLogin input{width:100%;font-size:16px;min-height:48px}
+.web-radar .web-account{opacity:.8;margin-bottom:12px}
+.web-radar #browserSubmit{margin-top:14px;min-height:48px}
+.web-radar .web-install-hint{margin-top:20px;padding:10px;border:1px solid var(--line);border-radius:10px}
+@media (display-mode:standalone){.web-radar .topbar{padding-top:max(11px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}.web-radar .bottom-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}}
